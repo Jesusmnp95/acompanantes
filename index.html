@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Control de horarios de acompañantes</title>
+<style>
+:root{--tinta:#17302f;--suave:#5b706e;--linea:#d8e1df;--fondo:#eef3f2;--papel:#fff;--marca:#174f54;--marca2:#e0edec;--libre:#fff1c9;--libreT:#6d4c00;--libreB:#e4c56a;--mal:#a3302b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid #5aa3a8;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+[hidden]{display:none!important}
+.caja{max-width:680px;margin:0 auto;padding:0 14px}
+header{background:var(--marca);color:#fff;padding:16px 0 18px}
+h1{font-size:19px;margin:0;line-height:1.25;text-wrap:balance}
+.yo{color:#cfe3e2;font-size:15px;text-align:left;padding:0;text-decoration:underline;text-underline-offset:3px}
+.ahora{background:#0f3d41;border-radius:12px;padding:12px 14px;margin-top:4px}
+.ahora b{font-size:21px;display:block;line-height:1.25}
+.ahora span{color:#cfe3e2;font-size:15px}
+.filtros{display:flex;gap:8px;margin:14px 0 4px}
+.filtros button{flex:1;border:1px solid var(--linea);background:var(--papel);border-radius:10px;padding:6px;font-size:15px}
+.filtros button[aria-pressed=true]{background:var(--marca);border-color:var(--marca);color:#fff;font-weight:600}
+.dia{background:var(--papel);border-radius:12px;margin:12px 0;overflow:hidden;border:1px solid var(--linea)}
+.dia h2{font-size:16px;margin:0;padding:11px 14px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.dia h2 span{display:block}
+.dia h2 span::first-letter{text-transform:uppercase}
+.dia h2 small{font-weight:500;color:var(--marca);font-size:14px;text-align:right}
+.dia.hoy{border:2px solid var(--marca)}
+.turno{display:grid;grid-template-columns:122px 1fr;width:100%;text-align:left;border-top:1px solid var(--linea);padding:9px 14px;align-items:center;gap:10px;min-height:56px}
+.turno .t{font-size:15px;line-height:1.25}
+.turno .t small{display:block;color:var(--suave);font-size:13px}
+.turno .n{font-weight:600;font-size:17px;overflow-wrap:anywhere}
+.turno .n small{display:block;font-weight:500;font-size:13px;color:var(--libreT)}
+.turno.libre{background:var(--libre)}
+.turno.libre .n{color:var(--libreT)}
+.turno.mio .n{color:var(--marca)}
+.turno.mio{box-shadow:inset 4px 0 0 var(--marca)}
+.turno.paso{opacity:.6}
+.enlace{color:var(--marca);text-decoration:underline;text-underline-offset:3px;padding:0 4px}
+.panel{background:var(--papel);border:1px solid var(--linea);border-radius:12px;padding:14px;margin:14px 0}
+.panel h2{font-size:17px;margin:0 0 6px}
+.panel p{margin:4px 0 10px;color:var(--suave);font-size:15px}
+.bt{background:var(--marca);color:#fff;border-radius:10px;padding:10px 16px;font-weight:600;width:100%;margin-top:10px;min-height:50px}
+.bt.b2{background:var(--marca2);color:var(--marca)}
+.bt.mal{background:#fbe9e7;color:var(--mal)}
+input[type=text],input[type=time],input[type=password]{width:100%;border:1px solid #9db1ae;border-radius:10px;padding:10px 12px;min-height:48px;background:#fff;font-size:17px}
+label{display:block;font-size:15px;margin-top:10px}
+label input{margin-top:4px}
+.velo{position:fixed;inset:0;background:rgba(10,30,30,.5);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.hoja{background:var(--papel);width:100%;max-width:680px;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.hoja h2{margin:0 0 2px;font-size:19px}
+.hoja h2::first-letter{text-transform:uppercase}
+.hoja p{margin:6px 0;color:var(--suave)}
+.ops{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ops button{border:1px solid var(--linea);border-radius:10px;padding:8px 10px;min-height:50px;overflow-wrap:anywhere}
+.ops button[aria-pressed=true]{background:var(--marca);color:#fff;border-color:var(--marca);font-weight:600}
+.error{color:var(--mal)!important;font-weight:600}
+#aviso{position:fixed;left:12px;right:12px;bottom:16px;z-index:9;display:flex;justify-content:center;pointer-events:none}
+#aviso div{pointer-events:auto;background:#112b2c;color:#fff;border-radius:12px;padding:8px 14px;max-width:640px;display:flex;align-items:center;gap:12px;min-height:50px}
+#aviso button{color:#ffd978;font-weight:700;padding:0 6px}
+.vacio{text-align:center;color:var(--suave);padding:30px 10px}
+</style>
+</head>
+<body>
+<div id="app"><p class="vacio">Cargando los turnos…</p></div>
+<div id="capa"></div>
+<div id="aviso" role="status" aria-live="polite"></div>
+<script>
+(function(){
+'use strict';
+var URL_API='https://script.google.com/macros/s/AKfycbxZ62z58JUO1PtU_WxtsDnOCD2oAje2s5HgdJxT4VfIFl23Dg0e1TB_ssJloIs64ehw/exec';
+var T=['Mañana','Tarde','Amanecida'],E=null,yo=leer('quien'),filtro='todos',verPasados=false,ocupado=false,reloj=null;
+var app=document.getElementById('app'),capa=document.getElementById('capa'),aviso=document.getElementById('aviso');
+
+function leer(k){try{return localStorage.getItem('acomp.'+k)||''}catch(e){return ''}}
+function guardar(k,v){try{localStorage.setItem('acomp.'+k,v)}catch(e){}}
+function h(tag,at,hijos){
+  var e=document.createElement(tag);
+  Object.keys(at||{}).forEach(function(k){
+    if(k==='onclick'||k==='onsubmit')e[k]=at[k];
+    else if(at[k]===true)e.setAttribute(k,'');
+    else if(at[k]!==false&&at[k]!=null)e.setAttribute(k,at[k]);
+  });
+  [].concat(hijos==null?[]:hijos).forEach(function(c){if(c!=null&&c!==false)e.append(c)});
+  return e;
+}
+function llamar(accion,datos,bien,mal){
+  if(accion!=='estado'){if(ocupado)return;ocupado=true;decir('Guardando…')}
+  datos=datos||{};if(!('quien' in datos))datos.quien=yo;
+  fetch(URL_API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({accion:accion,datos:datos})})
+  .then(function(x){return x.json()}).catch(function(){return {ok:false,error:'No hay conexión. Inténtalo de nuevo.'}}).then(function(r){
+    if(accion!=='estado'){ocupado=false;callar()}
+    if(r.ok){E=r.estado;(bien||pintar)(r);return}
+    if(mal){mal(r);return}
+    decir(r.error);
+    if(accion!=='estado')llamar('estado',{},pintar,function(){});
+  });
+}
+function decir(txt,boton,fn){
+  clearTimeout(reloj);
+  var b=boton?h('button',{onclick:function(){callar();fn()}},boton):null;
+  aviso.replaceChildren(h('div',{},[h('span',{},txt),b]));
+  if(txt!=='Guardando…')reloj=setTimeout(callar,boton?9000:5000);
+}
+function callar(){clearTimeout(reloj);aviso.replaceChildren()}
+
+/* Fechas y horas */
+function fechaU(iso){var p=iso.split('-').map(Number);return new Date(Date.UTC(p[0],p[1]-1,p[2]))}
+function fmt(iso,op){op.timeZone='UTC';return new Intl.DateTimeFormat('es',op).format(fechaU(iso)).replace(',','')}
+function largo(iso){return fmt(iso,{weekday:'long',day:'numeric',month:'long'})}
+function corto(iso){return fmt(iso,{weekday:'short',day:'numeric',month:'short'})}
+function mas(iso,n){var d=fechaU(iso);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function h12(t){var p=t.split(':').map(Number);return (p[0]%12||12)+(p[1]?':'+('0'+p[1]).slice(-2):'')+(p[0]<12?' a. m.':' p. m.')}
+function rango(i){return h12(E.inicios[i])+' a '+h12(E.inicios[(i+1)%3])}
+function abs(iso,t){var p=t.split(':').map(Number);return fechaU(iso).getTime()/60000+p[0]*60+p[1]}
+function ini(f,i){return abs(f,E.inicios[i])}
+function fin(f,i){return i===2?abs(mas(f,1),E.inicios[0]):abs(f,E.inicios[i+1])}
+function ya(){var p=E.ahora.split(' ');return abs(p[0],p[1])}
+function pasado(f,i){return fin(f,i)<=ya()}
+
+function lista(){var r=[];E.dias.forEach(function(d){d.turnos.forEach(function(n,i){r.push({f:d.fecha,i:i,n:n,a:ini(d.fecha,i),b:fin(d.fecha,i)})})});return r}
+
+/* Entrada */
+function sinDatos(r){
+  app.replaceChildren(h('div',{class:'caja'},h('div',{class:'panel'},[h('h2',{},'No se pudieron cargar los turnos'),h('p',{},r.error),
+    h('button',{class:'bt',onclick:arrancar},'Intentar de nuevo')])));
+}
+function arrancar(){llamar('estado',{},pintar,sinDatos)}
+function valido(){return E.personas.some(function(p){return p.nombre===yo&&p.activo})}
+function soy(n){
+  yo=n;guardar('quien',n);
+  app.replaceChildren(h('p',{class:'vacio'},'Cargando los turnos…'));window.scrollTo(0,0);arrancar();
+}
+function quienEres(){
+  cerrar();
+  var c=h('input',{type:'text',maxlength:'40',autocomplete:'name'}),err=h('p',{class:'error',hidden:true});
+  var puede=E.registroAbierto;
+  app.replaceChildren(h('header',{},h('div',{class:'caja'},h('h1',{},'Control de horarios de acompañantes'))),
+    h('div',{class:'caja'},[h('div',{class:'panel'},[h('h2',{},'¿Quién eres?'),
+      h('div',{class:'ops'},E.personas.filter(function(p){return p.activo}).map(function(p){return h('button',{onclick:function(){soy(p.nombre)}},p.nombre)}))]),
+      puede?h('form',{class:'panel',onsubmit:function(e){
+        e.preventDefault();var n=c.value.replace(/\s+/g,' ').trim();if(!n)return;
+        llamar('persona',{nombre:n,quien:''},function(){decir('Listo, '+n+', ya estás en la lista');soy(n)},function(r){err.hidden=false;err.textContent=r.error});
+      }},[h('h2',{},'No estoy en la lista'),h('label',{},['Tu nombre',c]),err,h('button',{class:'bt'},'Registrarme')]):
+      h('p',{class:'vacio'},'Si no estás en la lista, pide a Jesús que te agregue.')]));
+}
+
+/* Pantalla principal */
+function pintar(){
+  if(!valido())return quienEres();
+  var y=window.scrollY;
+  app.replaceChildren(cabeza(),h('main',{class:'caja'},verTurnos()));
+  window.scrollTo(0,y);
+}
+function cabeza(){
+  var l=lista(),t=ya(),k=l.findIndex(function(x){return x.a<=t&&t<x.b}),c=null;
+  if(k>=0){
+    var x=l[k],s=l[k+1];
+    c=h('div',{class:'ahora'},[h('span',{},'Ahora, hasta las '+h12(E.inicios[(x.i+1)%3])),h('b',{},x.n.join(' y ')||'Nadie anotado'),
+      s?h('span',{},'Después: '+(s.n.join(' y ')||'nadie anotado')):null]);
+  }
+  return h('header',{},h('div',{class:'caja'},[h('h1',{},'Control de horarios de acompañantes'),
+    h('button',{class:'yo',onclick:quienEres},'Eres '+yo+'. ¿No eres tú? Cambiar'),c]));
+}
+function verTurnos(){
+  var libres=0,mios=0;
+  lista().forEach(function(x){if(x.b>ya()){if(!x.n.length)libres++;if(x.n.indexOf(yo)>=0)mios++}});
+  var r=[h('div',{class:'filtros'},[['todos','Todos'],['libres','Libres ('+libres+')'],['mios','Míos ('+mios+')']].map(function(f){
+    return h('button',{'aria-pressed':filtro===f[0]?'true':'false',onclick:function(){filtro=f[0];pintar()}},f[1]);
+  }))];
+  var hoy=E.ahora.slice(0,10),pas=E.dias.filter(function(d){return pasado(d.fecha,2)}).length,n=0;
+  if(pas&&filtro==='todos')r.push(h('button',{class:'enlace',onclick:function(){verPasados=!verPasados;pintar()}},verPasados?'Ocultar días anteriores':'Ver días anteriores ('+pas+')'));
+  E.dias.forEach(function(d){
+    if(pasado(d.fecha,2)&&(!verPasados||filtro!=='todos'))return;
+    var fs=d.turnos.map(function(nom,i){
+      var p=pasado(d.fecha,i);
+      if(filtro==='libres'&&(nom.length||p))return null;
+      if(filtro==='mios'&&(nom.indexOf(yo)<0||p))return null;
+      return h('button',{class:'turno'+(nom.length?'':p?'':' libre')+(nom.indexOf(yo)>=0?' mio':'')+(p?' paso':''),onclick:function(){abrir(d,i)}},[
+        h('span',{class:'t'},[T[i],h('small',{},rango(i))]),
+        h('span',{class:'n'},[nom.join(' y ')||(p?'Sin cubrir':'Libre')])]);
+    }).filter(Boolean);
+    if(!fs.length)return;n++;
+    var et=[d.fecha===hoy?'Hoy':'',d.nota].filter(Boolean).join(' · ');
+    r.push(h('section',{class:'dia'+(d.fecha===hoy?' hoy':'')},[h('h2',{},[h('span',{},largo(d.fecha)),et?h('small',{},et):null])].concat(fs)));
+  });
+  if(!n)r.push(h('p',{class:'vacio'},filtro==='libres'?'Todos los turnos están cubiertos.':filtro==='mios'?'No tienes turnos próximos. Toca Libres para anotarte.':'No hay días próximos.'));
+  return r;
+}
+
+/* Hoja inferior */
+function hoja(hijos){
+  capa.replaceChildren(h('div',{class:'velo',onclick:function(e){if(e.target===e.currentTarget)cerrar()}},h('div',{class:'hoja',role:'dialog','aria-modal':'true'},hijos)));
+  var b=capa.querySelector('button');if(b)b.focus({preventScroll:true});
+}
+function cerrar(){capa.replaceChildren()}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')cerrar()});
+
+function mandar(d,i,antes,despues,texto){
+  cerrar();
+  llamar('turno',{fecha:d.fecha,turno:T[i],antes:antes,despues:despues},function(r){
+    pintar();
+    if(r.cambio)decir(texto+': '+corto(d.fecha)+', '+T[i].toLowerCase(),'Deshacer',function(){
+      llamar('deshacer',{id:r.cambio},function(){pintar();decir('Listo, quedó como estaba')});
+    });
+  });
+}
+function abrir(d,i){
+  var act=d.turnos[i].slice(),tit=[h('h2',{},largo(d.fecha)),h('p',{},T[i]+', de '+rango(i))];
+  var salir=h('button',{class:'bt b2',onclick:cerrar},'Cerrar');
+  if(pasado(d.fecha,i))return hoja(tit.concat([h('p',{},act.length?'Lo cubrió '+act.join(' y ')+'.':'Quedó sin cubrir.'),salir]));
+  if(!act.length)return hoja(tit.concat([h('p',{},'Este turno está libre.'),
+    h('button',{class:'bt',onclick:function(){mandar(d,i,act,[yo],'Te anotaste')}},'Anotarme ('+yo+')'),salir]));
+  if(act.indexOf(yo)>=0)return hoja(tit.concat([h('p',{},act.length>1?'Lo cubren '+act.join(' y ')+'.':'Este turno es tuyo.'),
+    h('button',{class:'bt mal',onclick:function(){mandar(d,i,act,act.filter(function(n){return n!==yo}),'Te quitaste')}},'Quitarme de este turno'),salir]));
+  hoja(tit.concat([h('p',{},(act.length>1?'Lo cubren ':'Lo cubre ')+act.join(' y ')+'. Para cambiarlo, habla con Jesús.'),salir]));
+}
+
+/* Arranque y actualización automática */
+function refrescar(){
+  var a=document.activeElement;
+  if(E&&!ocupado&&!document.hidden&&!capa.firstChild&&!(a&&a.tagName==='INPUT')&&document.querySelector('main'))
+    llamar('estado',{},function(){if(!capa.firstChild&&!ocupado&&document.querySelector('main'))pintar()},function(){});
+}
+setInterval(refrescar,60000);
+document.addEventListener('visibilitychange',refrescar);
+arrancar();
+})();
+</script>
+</body>
+</html>
